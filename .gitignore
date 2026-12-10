@@ -1,0 +1,6 @@
+preset.zip
+*.apk
+*.p12
+dec/
+out*.apk
+signed*
