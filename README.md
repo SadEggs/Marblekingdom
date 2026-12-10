@@ -189,8 +189,11 @@ java -jar uber-apk-signer.jar -a rebuilt.apk --ks <密钥>.p12 ...
 ├── apkmod/
 │   ├── repack.py              # APK 重组脚本（原包为底，只换 dex + 注入 preset.zip）
 │   ├── injection_notes.md     # smali 注入点说明 + v3~v9 踩坑记录
-│   ├── signing.md             # 签名流程说明（密钥不含在内）
-│   └── smali/com/mkpatch/DataInstaller.smali   # 预置数据释放器（核心补丁）
+│   ├── signing.md             # 签名流程说明
+│   ├── keystore/mk.p12        # 社区签名密钥（alias: marblekingdom-experimental / pass: changeit）
+│   └── smali/com/mkpatch/
+│       ├── DataInstaller.smali   # 预置数据释放器（核心补丁）
+│       └── BackupHelper.smali    # 整包一键备份/恢复（v10）
 └── preset_data/Streaming/     # v9 预置数据（首启释放到游戏 files 目录）
 ```
 
