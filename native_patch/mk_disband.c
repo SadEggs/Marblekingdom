@@ -147,7 +147,7 @@ static int str_eq(void* s, const char* utf8) {
 static void order_export_button(void* gctrl, uptr base) {
     fn_get_component_name gcn=(fn_get_component_name)(base+OFF_GET_COMPONENT_NAME); fn_get_transform gt=(fn_get_transform)(base+OFF_GET_TRANSFORM); fn_get_gameobject ggo=(fn_get_gameobject)(base+OFF_GET_GAMEOBJECT); fn_object_get_class cls=(fn_object_get_class)(base+OFF_OBJECT_GET_CLASS); fn_class_get_type ctype=(fn_class_get_type)(base+OFF_CLASS_GET_TYPE); fn_type_get_object tob=(fn_type_get_object)(base+OFF_TYPE_GET_OBJECT); fn_find_objects_type fo=(fn_find_objects_type)(base+OFF_FIND_OBJECTS_TYPE); fn_get_parent gp=(fn_get_parent)(base+OFF_GET_PARENT); fn_transform_find tf=(fn_transform_find)(base+OFF_TRANSFORM_FIND); fn_text_get_text tg=(fn_text_get_text)(base+OFF_TEXT_GET_TEXT); fn_set_first first=(fn_set_first)(base+OFF_SET_FIRST); fn_string_new sn=(fn_string_new)(base+OFF_STRING_NEW);
     void* canvas=*(void**)((char*)gctrl+0x78); if(!canvas)return; void* rootgo=ggo(canvas,0); if(!rootgo)return; void* type=tob(ctype(cls(rootgo))); if(!type)return; void* arr=fo(type,1,0); if(!arr)return; int n=*(int*)((char*)arr+0x18);if(n<=0||n>50000)return;void**items=(void**)((char*)arr+0x20);
-    for(int i=0;i<n;i++){void* go=items[i];if(!go)continue;void* t=gt(go,0);if(!t)continue;void* child=tf(t,sn("Text"),0);if(!child)child=tf(t,sn("Text (Legacy)"),0);if(!child)continue;void* textgo=ggo(child,0);if(!textgo)continue;void* txt=gcn(textgo,sn("Text"),0);if(!txt)continue;void* val=tg(txt,0);if(str_eq(val,"导出战神榜")){first(t,0);return;}}
+    for(int i=0;i<n;i++){void* go=items[i];if(!go)continue;void* t=gt(go,0);if(!t)continue;void* child=tf(t,sn("Text"),0);if(!child)child=tf(t,sn("Text (Legacy)"),0);if(!child)continue;void* txt=gcn(child,sn("Text"),0);if(!txt)continue;void* val=tg(txt,0);if(str_eq(val,"导出战神榜")){first(t,0);return;}}
 }
 
 static void tick(void* gctrl) {
@@ -160,22 +160,25 @@ static void tick(void* gctrl) {
 
 static void body_die_wrapper(void* self, void* method) {
     uptr base=load_base(); ((fn_body_die)(base+OFF_BODY_DIE_OLD))(self,method);
-    if(!self)return; int type=*(int*)((char*)self+0x60); if(type!=20)return; void*dead=*(void**)((char*)self+0x20); if(!dead)return; void*c=((fn_get_component_name)(base+OFF_GET_COMPONENT_NAME))(dead,((fn_string_new)(base+OFF_STRING_NEW))("Corpse"),0); if(c)*(unsigned char*)((char*)c+0x38)=0;
+    if(!self)return; int type=*(int*)((char*)self+0x60); if(type!=20)return; void*dead=*(void**)((char*)self+0x20); if(!dead)return; void*dt=((fn_get_transform)(base+OFF_GET_TRANSFORM))(dead,0); void*c=dt?((fn_get_component_name)(base+OFF_GET_COMPONENT_NAME))(dt,((fn_string_new)(base+OFF_STRING_NEW))("Corpse"),0):0; if(c)*(unsigned char*)((char*)c+0x38)=0;
 }
 static void* corpse_body(uptr base, void* corpse) {
     if (!corpse) return 0;
     fn_get_component_name gc=(fn_get_component_name)(base+OFF_GET_COMPONENT_NAME);
-    void* b=gc(corpse,((fn_string_new)(base+OFF_STRING_NEW))("Body"),0);
+    void* ct=((fn_get_transform)(base+OFF_GET_TRANSFORM))(corpse,0);
+    void* b=ct?gc(ct,((fn_string_new)(base+OFF_STRING_NEW))("Body"),0):0;
     if (b) return b;
-    /* Corpse.Body is a Rigidbody2D at Corpse+0x30; the Body component is on
-       the same GameObject, not necessarily on the corpse root itself. */
-    void* rb=*(void**)((char*)corpse+0x30);
+    /* Corpse.Body is a Rigidbody2D at CorpseComponent+0x30; the Body
+       component is on the same GameObject, not necessarily the corpse root. */
+    void* cc=ct?gc(ct,((fn_string_new)(base+OFF_STRING_NEW))("Corpse"),0):0;
+    void* rb=cc?*(void**)((char*)cc+0x30):0;
     if (!rb) return 0;
     void* go=((fn_get_gameobject)(base+OFF_GET_GAMEOBJECT))(rb,0);
-    return go ? gc(go,((fn_string_new)(base+OFF_STRING_NEW))("Body"),0) : 0;
+    void* bt=go?((fn_get_transform)(base+OFF_GET_TRANSFORM))(go,0):0;
+    return bt ? gc(bt,((fn_string_new)(base+OFF_STRING_NEW))("Body"),0) : 0;
 }
 static void body_resur_wrapper(void* self, void* corpse, void* method) {
-    uptr base=load_base(); if(corpse){void*c=((fn_get_component_name)(base+OFF_GET_COMPONENT_NAME))(corpse,((fn_string_new)(base+OFF_STRING_NEW))("Corpse"),0);if(c&&*(unsigned char*)((char*)c+0x38)==0)return;void*b=corpse_body(base,corpse);if(b){*(int*)((char*)b+0x60)=20;*(unsigned char*)((char*)b+0xb7)=1;*(unsigned char*)((char*)b+0xb8)=1;}}
+    uptr base=load_base(); if(corpse){void*ct=((fn_get_transform)(base+OFF_GET_TRANSFORM))(corpse,0);void*c=ct?((fn_get_component_name)(base+OFF_GET_COMPONENT_NAME))(ct,((fn_string_new)(base+OFF_STRING_NEW))("Corpse"),0):0;if(c&&*(unsigned char*)((char*)c+0x38)==0)return;void*b=corpse_body(base,corpse);if(b){*(int*)((char*)b+0x60)=20;*(unsigned char*)((char*)b+0xb7)=1;*(unsigned char*)((char*)b+0xb8)=1;}}
     ((fn_body_resur)(base+OFF_BODY_RESUR_OLD))(self,corpse,method);
 }
 
