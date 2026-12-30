@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""LEGACY v9 utility. It does not build the current v46 public package.
+
+For current v46 packaging and its fixed-size application-label resource patch,
+see mod/revisions/v46/build_public.py and docs/DEVELOPMENT.md. This old helper
+is retained for historical v9 reproducibility only and must be signed locally.
+"""
 """
 The Marble Kingdom 初始数据版 APK 重组脚本（v9）
 

@@ -1,59 +1,27 @@
-# 签名说明
+# 签名说明（重要安全提示）
 
-为使 APK 可以**覆盖安装**官方原版而不丢档，必须使用与原包相同的密钥签名。
+公开发布的 APK 使用维护者提供的签名证书，以便旧安装版本能够覆盖升级。**仓库不再包含签名私钥或密码**；构建者请使用自己安全生成并保管的密钥，或由维护者在受控环境完成发布签名。
 
-密钥已随仓库分发：[`keystore/mk.p12`](keystore/mk.p12)
+## 旧证书状态
 
-> ⚠️ 这是社区实验密钥（CN=MarbleKingdom Local Experimental Build），
-> 仅用于本魔改项目的版本间覆盖更新，**不是**游戏官方开发者的密钥。
-> 请勿用它签名其他应用冒充本项目。
+旧版公开仓库历史曾包含社区 PKCS#12 私钥及示例口令。即使当前分支删除了文件，Git 历史、fork、缓存或已下载副本仍可能保留，因此该旧证书必须视为已泄露。当前 v46 为了升级兼容仍由旧证书签署；这不代表其私钥安全。
 
-| 项目 | 值 |
-|---|---|
-| 文件 | `apkmod/keystore/mk.p12`（PKCS12） |
-| alias | `marblekingdom-experimental` |
-| storepass / keypass | `changeit` |
-| 证书 SHA256 | `78:DADC47D9D7941C...`（完整值见下方指纹） |
+后续需要安全轮换时：
 
-完整 SHA256 指纹：
+1. 生成新密钥并离线备份，绝不提交到 Git、Issue、聊天或 Release；
+2. 在受控构建机上通过环境变量/密钥管理器注入 keystore 路径、alias 与密码；
+3. 新证书不能覆盖旧证书签名的 APK。发布说明必须要求先备份游戏数据，再卸载旧包并安装新包；Android 卸载可能删除应用外部私有目录，不能承诺存档自动保留；
+4. 新增证书指纹可公开，但不要公开私钥材料。
 
-```
-78:DA:DC:47:D9:D7:94:1C:F6:8A:A3:94:33:4D:7D:49:B2:0C:CE:C0:C2:86:05:98:25:76:14:67:E9:3A:D9:0A
-```
-
-## 签名流程
-
-1. 对齐（zipalign）：
+## 本地签名示例
 
 ```bash
-zipalign -f 4 rebuilt.apk rebuilt-aligned.apk
+export MK_SIGN_STORE="/secure/location/release.p12"
+export MK_SIGN_ALIAS="your-release-alias"
+export MK_SIGN_PASS="从本机安全存储注入"
+python3 mod/revisions/v46/build_public.py
 ```
 
-2. 使用上面的密钥签名（v1+v2+v3 全签）：
+Shell history、CI 日志、进程参数和构建产物目录都可能泄漏密码。自动化发布应使用平台的 encrypted secrets，并确保日志不回显环境变量。
 
-```bash
-apksigner sign \
-  --ks keystore/mk.p12 \
-  --ks-key-alias marblekingdom-experimental \
-  --ks-pass pass:changeit \
-  --key-pass pass:changeit \
-  rebuilt-aligned.apk
-```
-
-也可以使用 uber-apk-signer 一条命令完成对齐+签名：
-
-```bash
-java -jar uber-apk-signer.jar -a rebuilt.apk \
-  --ks keystore/mk.p12 \
-  --ksAlias marblekingdom-experimental \
-  --ksPass changeit \
-  --ksKeyPass changeit \
-  -o ./signed
-```
-
-## 为什么必须用这把 key
-
-Android 要求覆盖安装（增量更新）的 APK **签名必须一致**。用别的 key 签出来的
-APK 无法覆盖安装本包或群友的包，只能卸载重装（进度丢失）。所以自己打包的群友
-请直接用仓库里这把 key，保证大家互相覆盖更新。
-
+Android 会拒绝不同签名证书之间的直接覆盖安装。本项目源码许可与 APK 签名密钥是两件事；开放源码不等于公开签名私钥。

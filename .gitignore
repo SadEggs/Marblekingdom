@@ -1,6 +1,11 @@
-preset.zip
+# Never commit signing credentials, local packages, or device diagnostics.
+*.p12
+*.jks
+*.keystore
+*.idsig
 *.apk
-
-dec/
-out*.apk
-signed*
+MK_diag.log
+MK_probe.log
+MK_reward41.log
+MK_logs_export.zip
+__pycache__/
